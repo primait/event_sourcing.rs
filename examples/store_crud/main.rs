@@ -74,7 +74,7 @@ async fn main() {
         store.table_name()
     );
 
-    let _ = sqlx::query(query.as_str())
+    let _ = sqlx::query(sqlx::AssertSqlSafe(query))
         .bind(event_id)
         .bind(aggregate_id)
         .bind(Json(&original_payload_2))
@@ -105,7 +105,7 @@ async fn main() {
     };
     let query: String = format!("UPDATE {} SET payload = $2 WHERE id = $1", store.table_name());
 
-    let _ = sqlx::query(query.as_str())
+    let _ = sqlx::query(sqlx::AssertSqlSafe(query))
         .bind(event_id)
         .bind(Json(new_payload.clone()))
         .execute(&pool)
@@ -124,7 +124,11 @@ async fn main() {
     // Delete event by event id
     let query: String = format!("DELETE FROM {} WHERE id = $1", store.table_name());
 
-    let _ = sqlx::query(query.as_str()).bind(event_id).execute(&pool).await.unwrap();
+    let _ = sqlx::query(sqlx::AssertSqlSafe(query))
+        .bind(event_id)
+        .execute(&pool)
+        .await
+        .unwrap();
 
     assert!(get_event_by_event_id(event_id, store.table_name(), &pool)
         .await
@@ -139,7 +143,7 @@ async fn main() {
 async fn get_event_by_event_id(id: Uuid, table_name: &str, pool: &Pool<Postgres>) -> Option<StoreEvent<BasicEvent>> {
     let query: String = format!("SELECT * FROM {table_name} WHERE id = $1");
 
-    sqlx::query_as::<_, DbEvent>(query.as_str())
+    sqlx::query_as::<_, DbEvent>(sqlx::AssertSqlSafe(query))
         .bind(id)
         .fetch_optional(pool)
         .await

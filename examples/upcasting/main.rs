@@ -117,7 +117,7 @@ async fn insert_event(
 ) {
     let query: String = format!(include_str!("../../src/sql/postgres/statements/insert.sql"), table_name);
 
-    let _ = sqlx::query(query.as_str())
+    let _ = sqlx::query(sqlx::AssertSqlSafe(query))
         .bind(event_id)
         .bind(aggregate_id)
         .bind(Json(&payload))

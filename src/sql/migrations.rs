@@ -1,6 +1,6 @@
 use async_trait::async_trait;
 use sqlx::postgres::PgQueryResult;
-use sqlx::{Database, Error, Pool, Postgres, Transaction};
+use sqlx::{AssertSqlSafe, Database, Error, Pool, Postgres, Transaction};
 
 use crate::{statement, Aggregate};
 
@@ -33,7 +33,7 @@ impl MigrationsHandler<Postgres> for Migrations {
         ];
 
         for migration in migrations {
-            let _: PgQueryResult = sqlx::query(migration.as_str()).execute(&mut *transaction).await?;
+            let _: PgQueryResult = sqlx::query(AssertSqlSafe(migration)).execute(&mut *transaction).await?;
         }
 
         transaction.commit().await

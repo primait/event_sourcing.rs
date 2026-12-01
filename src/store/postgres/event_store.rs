@@ -8,7 +8,7 @@ use futures::StreamExt;
 use sqlx::pool::PoolConnection;
 use sqlx::postgres::{PgAdvisoryLock, PgAdvisoryLockGuard, PgAdvisoryLockKey};
 use sqlx::types::Json;
-use sqlx::{Executor, PgConnection, Pool, Postgres, Transaction};
+use sqlx::{AssertSqlSafe, Executor, PgConnection, Pool, Postgres, Transaction};
 use tokio::sync::RwLock;
 use uuid::Uuid;
 
@@ -108,7 +108,7 @@ where
         let version: Option<i32> = None;
         let schema = S::from_event(event);
 
-        let _ = sqlx::query(self.inner.statements.insert())
+        let _ = sqlx::query(AssertSqlSafe(self.inner.statements.insert()))
             .bind(id)
             .bind(aggregate_id)
             .bind(Json(&schema))
@@ -138,7 +138,7 @@ where
         executor: impl Executor<'s, Database = Postgres> + 's,
     ) -> BoxStream<'s, Result<StoreEvent<A::Event>, PgStoreError>> {
         Box::pin({
-            sqlx::query_as::<_, DbEvent>(self.inner.statements.select_all())
+            sqlx::query_as::<_, DbEvent>(AssertSqlSafe(self.inner.statements.select_all()))
                 .fetch(executor)
                 .map(|res| Ok(res?.try_into_store_event::<_, S>()?))
                 .map(Result::transpose)
@@ -151,12 +151,8 @@ where
 ///
 /// It holds both the [`PgAdvisoryLock`] and its child [`PgAdvisoryLockGuard`].
 /// When dropped, the [`PgAdvisoryLockGuard`] is dropped thus releasing the [`PgAdvisoryLock`].
-#[ouroboros::self_referencing]
 pub struct PgStoreLockGuard {
-    lock: PgAdvisoryLock,
-    #[borrows(lock)]
-    #[covariant]
-    guard: PgAdvisoryLockGuard<'this, PoolConnection<Postgres>>,
+    _guard: PgAdvisoryLockGuard<PoolConnection<Postgres>>,
 }
 
 /// Marking [`PgStoreLockGuard`] as an [`UnlockOnDrop`] trait object.
@@ -176,24 +172,22 @@ where
     async fn lock(&self, aggregate_id: Uuid) -> Result<EventStoreLockGuard, Self::Error> {
         let (key, _) = aggregate_id.as_u64_pair();
         let connection = self.inner.pool.acquire().await?;
-        let lock_guard = PgStoreLockGuardAsyncSendTryBuilder {
-            lock: PgAdvisoryLock::with_key(PgAdvisoryLockKey::BigInt(key as i64)),
-            guard_builder: |lock: &PgAdvisoryLock| Box::pin(async move { lock.acquire(connection).await }),
-        }
-        .try_build()
-        .await?;
-        Ok(EventStoreLockGuard::new(lock_guard))
+        let lock = PgAdvisoryLock::with_key(PgAdvisoryLockKey::BigInt(key as i64));
+        let guard = lock.acquire(connection).await?;
+        Ok(EventStoreLockGuard::new(PgStoreLockGuard { _guard: guard }))
     }
 
     async fn by_aggregate_id(&self, aggregate_id: Uuid) -> Result<Vec<StoreEvent<A::Event>>, Self::Error> {
-        Ok(sqlx::query_as::<_, DbEvent>(self.inner.statements.by_aggregate_id())
-            .bind(aggregate_id)
-            .fetch_all(&self.inner.pool)
-            .await?
-            .into_iter()
-            .map(|event| Ok(event.try_into_store_event::<_, S>()?))
-            .filter_map(Result::transpose)
-            .collect::<Result<Vec<StoreEvent<A::Event>>, Self::Error>>()?)
+        Ok(
+            sqlx::query_as::<_, DbEvent>(AssertSqlSafe(self.inner.statements.by_aggregate_id()))
+                .bind(aggregate_id)
+                .fetch_all(&self.inner.pool)
+                .await?
+                .into_iter()
+                .map(|event| Ok(event.try_into_store_event::<_, S>()?))
+                .filter_map(Result::transpose)
+                .collect::<Result<Vec<StoreEvent<A::Event>>, Self::Error>>()?,
+        )
     }
 
     // Clippy introduced `blocks_in_conditions` lint. With certain version of rust and tracing this
@@ -294,7 +288,7 @@ where
     async fn delete(&self, aggregate_id: Uuid) -> Result<(), Self::Error> {
         let mut transaction: Transaction<Postgres> = self.inner.pool.begin().await?;
 
-        let _ = sqlx::query(self.inner.statements.delete_by_aggregate_id())
+        let _ = sqlx::query(AssertSqlSafe(self.inner.statements.delete_by_aggregate_id()))
             .bind(aggregate_id)
             .execute(&mut *transaction)
             .await
