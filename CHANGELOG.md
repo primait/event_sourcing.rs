@@ -6,24 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-
-### Changed
-
-- Bump MSRV to `1.88.0`
-
----
-
-## [0.19.0] - 2025-05-20
+## [0.19.0] - Unreleased
 
 ### Added
 
-- `pg_rebuilder` now has a `just_one_aggregate` function to allow building just
-  one aggregate
+- Add `Rebuilder::just_one_aggregate` to rebuild a single aggregate (#208).
 
 ### Changed
 
-- Bump MSRV to `1.82.0`
+- Bump MSRV to `1.88.0`.
+- Upgrade `lapin` from 2 to 3, `typed-builder` from 0.20 to 0.23, and
+  `thiserror` from 1 to 2.
+
+### Breaking changes
+
+- Implementations of the `Rebuilder` trait must implement `just_one_aggregate`.
+- RabbitMQ integrations using `lapin` types must use compatible version 3 types.
 
 ---
 
