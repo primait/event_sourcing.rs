@@ -6,7 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.19.0] - Unreleased
+## [0.19.1] - 2026-12-03
+
+No changes. Release to verify crates.io publishing.
+
+---
+
+## [0.19.0] - 2026-12-02
 
 ### Added
 
@@ -433,7 +439,8 @@ order to upgrade library version! Refer to: [#107], [#108] and [#109]
 - Bump min version of supported Rust to 1.58 since <1.58 fails to resolve
   sqlx-core dep
 
-[Unreleased]: https://github.com/primait/event_sourcing.rs/compare/0.19.0...HEAD
+[Unreleased]: https://github.com/primait/event_sourcing.rs/compare/0.19.1...HEAD
+[0.19.1]: https://github.com/primait/event_sourcing.rs/compare/0.19.0...0.19.1
 [0.19.0]: https://github.com/primait/event_sourcing.rs/compare/0.18.0...0.19.0
 [0.18.0]: https://github.com/primait/event_sourcing.rs/compare/0.17.1...0.18.0
 [0.17.1]: https://github.com/primait/event_sourcing.rs/compare/0.17.0...0.17.1
