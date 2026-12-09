@@ -8,7 +8,7 @@ use futures::StreamExt;
 use sqlx::pool::PoolConnection;
 use sqlx::postgres::{PgAdvisoryLock, PgAdvisoryLockGuard, PgAdvisoryLockKey};
 use sqlx::types::Json;
-use sqlx::{AssertSqlSafe, Executor, PgConnection, Pool, Postgres, Transaction};
+use sqlx::{Executor, PgConnection, Pool, Postgres, Transaction};
 use tokio::sync::RwLock;
 use uuid::Uuid;
 
@@ -108,7 +108,7 @@ where
         let version: Option<i32> = None;
         let schema = S::from_event(event);
 
-        let _ = sqlx::query(AssertSqlSafe(self.inner.statements.insert()))
+        let _ = sqlx::query(self.inner.statements.insert().clone())
             .bind(id)
             .bind(aggregate_id)
             .bind(Json(&schema))
@@ -138,7 +138,7 @@ where
         executor: impl Executor<'s, Database = Postgres> + 's,
     ) -> BoxStream<'s, Result<StoreEvent<A::Event>, PgStoreError>> {
         Box::pin({
-            sqlx::query_as::<_, DbEvent>(AssertSqlSafe(self.inner.statements.select_all()))
+            sqlx::query_as::<_, DbEvent>(self.inner.statements.select_all().clone())
                 .fetch(executor)
                 .map(|res| Ok(res?.try_into_store_event::<_, S>()?))
                 .map(Result::transpose)
@@ -179,7 +179,7 @@ where
 
     async fn by_aggregate_id(&self, aggregate_id: Uuid) -> Result<Vec<StoreEvent<A::Event>>, Self::Error> {
         Ok(
-            sqlx::query_as::<_, DbEvent>(AssertSqlSafe(self.inner.statements.by_aggregate_id()))
+            sqlx::query_as::<_, DbEvent>(self.inner.statements.by_aggregate_id().clone())
                 .bind(aggregate_id)
                 .fetch_all(&self.inner.pool)
                 .await?
@@ -288,7 +288,7 @@ where
     async fn delete(&self, aggregate_id: Uuid) -> Result<(), Self::Error> {
         let mut transaction: Transaction<Postgres> = self.inner.pool.begin().await?;
 
-        let _ = sqlx::query(AssertSqlSafe(self.inner.statements.delete_by_aggregate_id()))
+        let _ = sqlx::query(self.inner.statements.delete_by_aggregate_id().clone())
             .bind(aggregate_id)
             .execute(&mut *transaction)
             .await

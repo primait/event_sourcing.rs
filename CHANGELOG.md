@@ -23,6 +23,8 @@ and this project adheres to
   version must be used in the whole dependency tree.
 - `PgStoreLockGuard` no longer has the `ouroboros` generated builder and
   accessors. It is still returned as an `EventStoreLockGuard`.
+- `StatementsHandler` methods `by_aggregate_id`, `select_all`, `insert` and
+  `delete_by_aggregate_id` now return `&sqlx::SqlStr` instead of `&str`.
 - Queries that esrs users run with `sqlx::query` and a runtime `String` must be
   wrapped in `sqlx::AssertSqlSafe`, as `sqlx` 0.9 only accepts `&'static str`
   otherwise.
