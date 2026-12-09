@@ -12,7 +12,7 @@
 //! Finally, the transaction is committed.
 
 use futures::StreamExt;
-use sqlx::{PgConnection, Pool, Postgres, Transaction};
+use sqlx::{AssertSqlSafe, PgConnection, Pool, Postgres, Transaction};
 use uuid::Uuid;
 
 use esrs::handler::{ReplayableEventHandler, TransactionalEventHandler};
@@ -91,13 +91,16 @@ async fn rebuild_multi_aggregate(
     // In this example we truncate the tables
 
     let query: String = format!("TRUNCATE TABLE {}", view.table_name());
-    let _ = sqlx::query(query.as_str()).execute(&pool).await.unwrap();
+    let _ = sqlx::query(AssertSqlSafe(query.as_str())).execute(&pool).await.unwrap();
 
     // At this point it's possible to open a transaction
     let mut transaction: Transaction<Postgres> = pool.begin().await.unwrap();
 
     let query: String = format!("TRUNCATE TABLE {}", transactional_view.table_name());
-    let _ = sqlx::query(query.as_str()).execute(&mut *transaction).await.unwrap();
+    let _ = sqlx::query(AssertSqlSafe(query.as_str()))
+        .execute(&mut *transaction)
+        .await
+        .unwrap();
 
     loop {
         let a_opt: Option<&StoreEvent<EventA>> = event_a_opt.as_ref().map(|v| v.as_ref().unwrap());

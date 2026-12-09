@@ -6,6 +6,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.20.0] - 2026-12-09
+
+### Changed
+
+- Upgrade `sqlx` from 0.8 to 0.9.1. The `sqlx` features are now `runtime-tokio`
+  and `tls-native-tls`.
+- Remove the `ouroboros` dependency. `PgStoreLockGuard` now owns the
+  `PgAdvisoryLockGuard` directly.
+- This removes `rsa` 0.9.10 (RUSTSEC-2023-0071) from the dependency tree of
+  users, because it came in through `sqlx-mysql` 0.8.
+
+### Breaking changes
+
+- Users of the `postgres` feature must use `sqlx` 0.9 types. A single `sqlx`
+  version must be used in the whole dependency tree.
+- `PgStoreLockGuard` no longer has the `ouroboros` generated builder and
+  accessors. It is still returned as an `EventStoreLockGuard`.
+- Queries that esrs users run with `sqlx::query` and a runtime `String` must be
+  wrapped in `sqlx::AssertSqlSafe`, as `sqlx` 0.9 only accepts `&'static str`
+  otherwise.
+
+---
+
 ## [0.19.1] - 2026-12-03
 
 No changes. Release to verify crates.io publishing.
