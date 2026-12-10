@@ -1,4 +1,4 @@
-use sqlx::{Executor, Pool, Postgres};
+use sqlx::{AssertSqlSafe, Executor, Pool, Postgres};
 use uuid::Uuid;
 
 use crate::common::util::random_letters;
@@ -24,7 +24,7 @@ impl BasicView {
         let query: String =
             format!("CREATE TABLE IF NOT EXISTS {table_name} (id uuid PRIMARY KEY NOT NULL, content VARCHAR)");
 
-        let _ = sqlx::query(query.as_str()).execute(pool).await.unwrap();
+        let _ = sqlx::query(AssertSqlSafe(query.as_str())).execute(pool).await.unwrap();
 
         Self { table_name }
     }
@@ -36,7 +36,7 @@ impl BasicView {
     ) -> Result<Option<BasicViewRow>, sqlx::Error> {
         let query: String = format!("SELECT * FROM {} WHERE id = $1", self.table_name);
 
-        sqlx::query_as::<_, BasicViewRow>(query.as_str())
+        sqlx::query_as::<_, BasicViewRow>(AssertSqlSafe(query.as_str()))
             .bind(id)
             .fetch_optional(executor)
             .await
@@ -53,7 +53,7 @@ impl BasicView {
             self.table_name
         );
 
-        sqlx::query(query.as_str())
+        sqlx::query(AssertSqlSafe(query.as_str()))
             .bind(id)
             .bind(content)
             .fetch_optional(executor)
@@ -64,7 +64,7 @@ impl BasicView {
     pub async fn delete(&self, id: Uuid, executor: impl Executor<'_, Database = Postgres>) -> Result<(), sqlx::Error> {
         let query = format!("DELETE FROM {} WHERE id = $1;", self.table_name);
 
-        sqlx::query(query.as_str())
+        sqlx::query(AssertSqlSafe(query.as_str()))
             .bind(id)
             .fetch_optional(executor)
             .await

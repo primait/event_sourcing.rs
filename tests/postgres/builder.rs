@@ -1,4 +1,4 @@
-use sqlx::{Pool, Postgres};
+use sqlx::{AssertSqlSafe, Pool, Postgres};
 
 use esrs::store::postgres::{PgStore, PgStoreBuilder};
 use esrs::Aggregate;
@@ -39,7 +39,7 @@ async fn table_exists(table_name: &str, pool: &Pool<Postgres>) -> bool {
 
 async fn drop(table_name: &str, pool: &Pool<Postgres>) {
     let query: String = format!("DROP TABLE IF EXISTS {table_name}");
-    let _ = sqlx::query(query.as_str())
+    let _ = sqlx::query(AssertSqlSafe(query.as_str()))
         .bind(table_name)
         .execute(pool)
         .await

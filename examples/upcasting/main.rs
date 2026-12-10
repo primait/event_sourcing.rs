@@ -1,7 +1,7 @@
 use chrono::Utc;
 use serde_json::json;
 use sqlx::types::Json;
-use sqlx::{Pool, Postgres};
+use sqlx::{AssertSqlSafe, Pool, Postgres};
 use thiserror::Error;
 use uuid::Uuid;
 
@@ -117,7 +117,7 @@ async fn insert_event(
 ) {
     let query: String = format!(include_str!("../../src/sql/postgres/statements/insert.sql"), table_name);
 
-    let _ = sqlx::query(query.as_str())
+    let _ = sqlx::query(AssertSqlSafe(query.as_str()))
         .bind(event_id)
         .bind(aggregate_id)
         .bind(Json(&payload))

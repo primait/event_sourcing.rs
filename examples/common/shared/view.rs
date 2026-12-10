@@ -1,4 +1,4 @@
-use sqlx::{Executor, Pool, Postgres};
+use sqlx::{AssertSqlSafe, Executor, Pool, Postgres};
 use uuid::Uuid;
 
 use crate::common::util::random_letters;
@@ -37,7 +37,7 @@ impl SharedView {
             "CREATE TABLE IF NOT EXISTS {table_name} (shared_id uuid PRIMARY KEY NOT NULL, aggregate_id_a uuid, aggregate_id_b uuid, sum INTEGER)"
         );
 
-        let _ = sqlx::query(query.as_str()).execute(pool).await.unwrap();
+        let _ = sqlx::query(AssertSqlSafe(query.as_str())).execute(pool).await.unwrap();
 
         Self { table_name }
     }
@@ -49,7 +49,7 @@ impl SharedView {
     ) -> Result<Option<SharedViewRow>, sqlx::Error> {
         let query: String = format!("SELECT * FROM {0} WHERE shared_id = $1", self.table_name);
 
-        sqlx::query_as::<_, SharedViewRow>(query.as_str())
+        sqlx::query_as::<_, SharedViewRow>(AssertSqlSafe(query.as_str()))
             .bind(shared_id)
             .fetch_optional(executor)
             .await
@@ -103,7 +103,7 @@ impl SharedView {
         let table_name = self.table_name();
         let query = format!("UPDATE {table_name} SET sum = $2 WHERE shared_id = $1");
 
-        sqlx::query(query.as_str())
+        sqlx::query(AssertSqlSafe(query.as_str()))
             .bind(shared_id)
             .bind(value)
             .fetch_optional(executor)
@@ -129,7 +129,7 @@ async fn upsert(
         ON CONFLICT (shared_id) DO UPDATE SET {id_field} = $2, sum = {table_name}.sum + $3;",
     );
 
-    sqlx::query(query.as_str())
+    sqlx::query(AssertSqlSafe(query.as_str()))
         .bind(shared_id)
         .bind(aggregate_id)
         .bind(value)
